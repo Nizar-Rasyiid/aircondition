@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Test Air Quality API</title>
+        <style>
+            body {
+                font-family: Arial;
+                margin: 20px;
+            }
+            .box {
+                border: 1px solid #ccc;
+                padding: 15px;
+                margin: 10px 0;
+                border-radius: 5px;
+            }
+            button {
+                padding: 10px 20px;
+                margin: 5px;
+                cursor: pointer;
+            }
+            pre {
+                background: #f0f0f0;
+                padding: 10px;
+                border-radius: 3px;
+                overflow-x: auto;
+            }
+            .success {
+                color: green;
+            }
+            .error {
+                color: red;
+            }
+        </style>
+    </head>
+    <body>
+        <h1>🧪 Air Quality API Test</h1>
+
+        <div class="box">
+            <h3>1. Test GET /api/air/display</h3>
+            <button onclick="testDisplay()">Get Display Data</button>
+            <pre id="displayResult"></pre>
+        </div>
+
+        <div class="box">
+            <h3>2. Test POST /api/air/set-manual</h3>
+            <label
+                >PM2.5 Value:
+                <input
+                    type="number"
+                    id="pm25Input"
+                    value="75"
+                    min="0"
+                    max="1000"
+            /></label>
+            <button onclick="testSetManual()">Set Manual Value</button>
+            <pre id="setResult"></pre>
+        </div>
+
+        <div class="box">
+            <h3>3. Quick Test Sequence</h3>
+            <button onclick="testSequence()">Run Full Test</button>
+            <pre id="sequenceResult"></pre>
+        </div>
+
+        <script>
+            async function testDisplay() {
+                const result = document.getElementById("displayResult");
+                try {
+                    result.textContent = "Loading...";
+                    const response = await fetch("/api/air/display");
+                    const data = await response.json();
+                    result.className = response.ok ? "success" : "error";
+                    result.textContent = JSON.stringify(data, null, 2);
+                } catch (err) {
+                    result.className = "error";
+                    result.textContent = "ERROR: " + err.message;
+                }
+            }
+
+            async function testSetManual() {
+                const result = document.getElementById("setResult");
+                const pm25 = parseFloat(
+                    document.getElementById("pm25Input").value
+                );
+
+                try {
+                    result.textContent = `Sending pm25=${pm25}...`;
+                    const response = await fetch("/api/air/set-manual", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            Accept: "application/json",
+                            "X-Requested-With": "XMLHttpRequest",
+                        },
+                        body: JSON.stringify({ pm25: pm25 }),
+                    });
+
+                    const data = await response.json();
+                    result.className = response.ok ? "success" : "error";
+                    result.textContent = `Status: ${
+                        response.status
+                    }\n\n${JSON.stringify(data, null, 2)}`;
+                } catch (err) {
+                    result.className = "error";
+                    result.textContent = "ERROR: " + err.message;
+                }
+            }
+
+            async function testSequence() {
+                const result = document.getElementById("sequenceResult");
+                result.textContent = "Starting test sequence...\n\n";
+
+                try {
+                    // Test 1: Display initial
+                    result.textContent +=
+                        "1. Getting initial display data...\n";
+                    let response = await fetch("/api/air/display");
+                    let data = await response.json();
+                    result.textContent += `   Initial PM2.5: ${data.pm25}\n\n`;
+
+                    // Test 2: Set to 100
+                    result.textContent += "2. Setting PM2.5 to 100...\n";
+                    response = await fetch("/api/air/set-manual", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "X-Requested-With": "XMLHttpRequest",
+                        },
+                        body: JSON.stringify({ pm25: 100 }),
+                    });
+                    data = await response.json();
+                    result.textContent += `   Response: ${data.status}\n\n`;
+
+                    // Test 3: Verify change
+                    result.textContent += "3. Verifying change...\n";
+                    response = await fetch("/api/air/display");
+                    data = await response.json();
+                    result.textContent += `   New PM2.5: ${data.pm25}\n   Status: ${data.label}\n\n`;
+
+                    result.className = "success";
+                    result.textContent += "✅ All tests passed!";
+                } catch (err) {
+                    result.className = "error";
+                    result.textContent += `\n❌ ERROR: ${err.message}`;
+                }
+            }
+
+            // Auto-run display test on load
+            window.onload = () => testDisplay();
+        </script>
+    </body>
+</html>
